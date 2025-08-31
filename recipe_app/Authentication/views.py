@@ -49,14 +49,14 @@ def register(request):
         )
         user.save()
 
-        messages.success(request, "Registration successful. You can now log in.")
+        messages.success(request, "Registration successful. Have fun creating a recipe!")
         return redirect('login')
 
     return render(request, 'Authentication/register.html')
 
 def login_user(request):
     if request.user.is_authenticated:
-        return redirect('home')
+        return redirect('recipe_dashboard')
 
     if request.method == 'POST':
         username = request.POST.get('username')
@@ -78,7 +78,7 @@ def login_user(request):
 
 @login_required
 def home(request):
-    return HttpResponse("Welcome to the Home Page!")
+    return redirect('recipe_dashboard')
 
 def logout_user(request):
     logout(request)

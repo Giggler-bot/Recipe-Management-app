@@ -1,0 +1,195 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Recipe - Recipe Management</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+            /* Ensure proper scrolling */
+        html, body {
+            height: auto;
+            min-height: 100vh;
+            overflow-x: hidden;
+            overflow-y: auto;
+            background: linear-gradient(120deg, #95e0b9, #26cc5d);
+        }
+        
+        .main-container {
+            min-height: 100vh;
+            padding: 20px 0;
+        }
+        
+        /* Fix any potential container overflow issues */
+        .container-fluid, .container {
+            overflow: visible;
+        }
+        
+        /* Ensure form elements don't cause overflow */
+        .form-control, .form-select {
+            max-width: 100%;
+            box-sizing: border-box;
+        }
+        
+        /* Add some bottom padding to ensure scrolling to bottom */
+        .content-wrapper {
+            padding-bottom: 50px;
+        }
+        
+        /* Custom styles for better UX */
+        .card {
+            border: none;
+            border-radius: 12px;
+        }
+        
+        .card-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 12px 12px 0 0 !important;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+        }
+        
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #5a6fd8 0%, #6a4190 100%);
+            transform: translateY(-1px);
+        }
+        
+        .ingredient-row {
+            transition: all 0.3s ease;
+        }
+        
+        .ingredient-row:hover {
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            padding: 8px;
+            margin: 0 -8px 8px -8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="main-container">
+        <div class="container-fluid px-4">
+            <div class="content-wrapper">
+                <!-- Header -->
+                <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pb-2 mb-3 border-bottom">
+                    <h1 class="h2">Add New Recipe</h1>
+                    <div class="btn-toolbar mb-2 mb-md-0">
+                        <a href="{% url 'recipe_dashboard' %}" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left me-2"></i>Back to Dashboard
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Main Form -->
+                <div class="row">
+                    <div class="col-lg-8 mx-auto">
+                        <div class="card shadow">
+                            <div class="card-header">
+                                <h5 class="mb-0"><i class="fas fa-plus-circle me-2"></i>Create Recipe</h5>
+                            </div>
+                             <div class="card-body">
+                <form method="POST">
+                    {% csrf_token %}
+                    
+                    <div class="row">
+                        <div class="col-md-8 mb-3">
+                            <label for="title" class="form-label">Recipe Title *</label>
+                            <input type="text" class="form-control" id="title" name="title" required>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="category" class="form-label">Category *</label>
+                            <select class="form-select" id="category" name="category" required>
+                                <option value="">Select Category</option>
+                                {% for category in categories %}
+                                    <option value="{{ category.id }}">{{ category.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Description *</label>
+                        <textarea class="form-control" id="description" name="description" rows="3" required></textarea>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-3 mb-3">
+                            <label for="prep_time" class="form-label">Prep Time (min) *</label>
+                            <input type="number" class="form-control" id="prep_time" name="prep_time" min="1" required>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label for="cook_time" class="form-label">Cook Time (min) *</label>
+                            <input type="number" class="form-control" id="cook_time" name="cook_time" min="1" required>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label for="servings" class="form-label">Servings *</label>
+                            <input type="number" class="form-control" id="servings" name="servings" min="1" max="50" required>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label for="difficulty" class="form-label">Difficulty *</label>
+                            <select class="form-select" id="difficulty" name="difficulty" required>
+                                <option value="">Select Difficulty</option>
+                                <option value="easy">Easy</option>
+                                <option value="medium">Medium</option>
+                                <option value="hard">Hard</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="instructions" class="form-label">Instructions *</label>
+                        <textarea class="form-control" id="instructions" name="instructions" rows="8" 
+                                  placeholder="Enter step-by-step instructions..." required></textarea>
+                    </div>
+                    
+                    <!-- Dynamic Ingredients Section -->
+                    <div class="mb-3">
+                        <label class="form-label">Ingredients</label>
+                        <div id="ingredients-container">
+                            <div class="ingredient-row row mb-2">
+                                <div class="col-md-6">
+                                    <input type="text" class="form-control" name="ingredient_name[]" placeholder="Ingredient name">
+                                </div>
+                                <div class="col-md-4">
+                                    <input type="text" class="form-control" name="ingredient_quantity[]" placeholder="Quantity (e.g., 2 cups)">
+                                </div>
+                                <div class="col-md-2">
+                                    <button type="button" class="btn btn-outline-danger remove-ingredient" disabled>
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <button type="button" id="add-ingredient" class="btn btn-outline-secondary btn-sm">
+                            <i class="fas fa-plus me-1"></i>Add Ingredient
+                        </button>
+                    </div>
+                    
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save me-2"></i>Save Recipe
+                        </button>
+                        <a href="{% url 'recipe_dashboard' %}" class="btn btn-outline-secondary">
+                            Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/js/all.min.js"></script>
+    <script src="{% static 'js/script.js' %}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

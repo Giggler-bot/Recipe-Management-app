@@ -1,0 +1,189 @@
+{% extends "recipes/index.html" %}
+{% load static %}
+{% block title %}Edit Recipe - {{ recipe.title }}{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/style.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="row justify-content-center">
+    <div class="col-lg-10">
+      <div class="card shadow-sm">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <h5 class="mb-0"><i class="fas fa-edit me-2"></i>Edit Recipe</h5>
+          <a href="{% url 'recipe_detail' recipe.id %}" class="btn btn-outline-secondary btn-sm">
+            <i class="fas fa-eye"></i> View
+          </a>
+        </div>
+
+        <div class="card-body">
+          <form method="post" id="recipe-edit-form" action="{% url 'recipe_update' recipe.id %}">
+            {% csrf_token %}
+
+            <div class="row g-3">
+              <div class="col-md-8">
+                <label for="title" class="form-label">Recipe Title *</label>
+                <input type="text" class="form-control" id="title" name="title" required
+                       value="{{ recipe.title }}">
+              </div>
+
+              <div class="col-md-4">
+                <label for="category" class="form-label">Category *</label>
+                <select class="form-select" id="category" name="category" required>
+                  <option value="">Select category</option>
+                  {% for cat in categories %}
+                    <option value="{{ cat.id }}" {% if recipe.category.id == cat.id %}selected{% endif %}>
+                      {{ cat.name }}
+                    </option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <div class="col-12">
+                <label for="description" class="form-label">Short Description *</label>
+                <textarea class="form-control" id="description" name="description" rows="2" required>{{ recipe.description }}</textarea>
+              </div>
+
+              <div class="col-md-3">
+                <label for="prep_time" class="form-label">Prep Time (min) *</label>
+                <input type="number" class="form-control" id="prep_time" name="prep_time" min="1" required
+                       value="{{ recipe.prep_time }}">
+              </div>
+
+              <div class="col-md-3">
+                <label for="cook_time" class="form-label">Cook Time (min) *</label>
+                <input type="number" class="form-control" id="cook_time" name="cook_time" min="1" required
+                       value="{{ recipe.cook_time }}">
+              </div>
+
+              <div class="col-md-3">
+                <label for="servings" class="form-label">Servings *</label>
+                <input type="number" class="form-control" id="servings" name="servings" min="1" max="50" required
+                       value="{{ recipe.servings }}">
+              </div>
+
+              <div class="col-md-3">
+                <label for="difficulty" class="form-label">Difficulty *</label>
+                <select class="form-select" id="difficulty" name="difficulty" required>
+                  <option value="easy" {% if recipe.difficulty == 'easy' %}selected{% endif %}>Easy</option>
+                  <option value="medium" {% if recipe.difficulty == 'medium' %}selected{% endif %}>Medium</option>
+                  <option value="hard" {% if recipe.difficulty == 'hard' %}selected{% endif %}>Hard</option>
+                </select>
+              </div>
+
+              <div class="col-12">
+                <label for="instructions" class="form-label">Instructions *</label>
+                <textarea class="form-control" id="instructions" name="instructions" rows="8" required>{{ recipe.instructions }}</textarea>
+              </div>
+
+              <div class="col-12">
+                <label class="form-label">Ingredients</label>
+                <div id="ingredients-container">
+                  {% for ri in ingredients %}
+                  <div class="ingredient-row row mb-2 align-items-center">
+                    <div class="col-md-6">
+                      <input type="text" class="form-control" name="ingredient_name[]" placeholder="Ingredient name" value="{{ ri.ingredient.name }}">
+                    </div>
+                    <div class="col-md-4">
+                      <input type="text" class="form-control" name="ingredient_quantity[]" placeholder="Quantity (e.g., 2 cups)" value="{{ ri.quantity }}">
+                    </div>
+                    <div class="col-md-2">
+                      <button type="button" class="btn btn-outline-danger remove-ingredient">
+                        <i class="fas fa-trash"></i>
+                      </button>
+                    </div>
+                  </div>
+                  {% empty %}
+                  <div class="ingredient-row row mb-2 align-items-center">
+                    <div class="col-md-6">
+                      <input type="text" class="form-control" name="ingredient_name[]" placeholder="Ingredient name">
+                    </div>
+                    <div class="col-md-4">
+                      <input type="text" class="form-control" name="ingredient_quantity[]" placeholder="Quantity (e.g., 2 cups)">
+                    </div>
+                    <div class="col-md-2">
+                      <button type="button" class="btn btn-outline-danger remove-ingredient" disabled>
+                        <i class="fas fa-trash"></i>
+                      </button>
+                    </div>
+                  </div>
+                  {% endfor %}
+                </div>
+
+                <div class="mt-2">
+                  <button type="button" id="add-ingredient" class="btn btn-outline-secondary btn-sm">
+                    <i class="fas fa-plus me-1"></i> Add Ingredient
+                  </button>
+                </div>
+              </div>
+
+            </div> <!-- end row -->
+
+            <div class="mt-4 d-flex gap-2">
+              <button type="submit" class="btn btn-primary">
+                <i class="fas fa-save me-1"></i> Save Changes
+              </button>
+              <a href="{% url 'recipe_detail' recipe.id %}" class="btn btn-outline-secondary">Cancel</a>
+              {% if is_owner %}
+              <form method="post" action="{% url 'recipe_delete' recipe.id %}" class="ms-auto" onsubmit="return confirm('Delete this recipe permanently?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger">Delete</button>
+              </form>
+              {% endif %}
+            </div>
+          </form>
+        </div> <!-- card-body -->
+      </div> <!-- card -->
+    </div> <!-- col -->
+  </div> <!-- row -->
+</div> <!-- container -->
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const container = document.getElementById('ingredients-container');
+  const addBtn = document.getElementById('add-ingredient');
+
+  function updateRemoveButtons() {
+    const rows = container.querySelectorAll('.ingredient-row');
+    rows.forEach((row, index) => {
+      const btn = row.querySelector('.remove-ingredient');
+      btn.disabled = rows.length === 1;
+    });
+  }
+
+  addBtn.addEventListener('click', function() {
+    const newRow = document.createElement('div');
+    newRow.className = 'ingredient-row row mb-2 align-items-center';
+    newRow.innerHTML = `
+      <div class="col-md-6">
+        <input type="text" class="form-control" name="ingredient_name[]" placeholder="Ingredient name">
+      </div>
+      <div class="col-md-4">
+        <input type="text" class="form-control" name="ingredient_quantity[]" placeholder="Quantity (e.g., 2 cups)">
+      </div>
+      <div class="col-md-2">
+        <button type="button" class="btn btn-outline-danger remove-ingredient">
+          <i class="fas fa-trash"></i>
+        </button>
+      </div>
+    `;
+    container.appendChild(newRow);
+    updateRemoveButtons();
+  });
+
+  container.addEventListener('click', function(e) {
+    const btn = e.target.closest('.remove-ingredient');
+    if (!btn) return;
+    const row = btn.closest('.ingredient-row');
+    if (row) row.remove();
+    updateRemoveButtons();
+  });
+
+  updateRemoveButtons();
+});
+</script>
+{% endblock %}
